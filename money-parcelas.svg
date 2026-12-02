@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 32 32">
+  <title>Money 100</title>
+  <!-- Contours follow the two coin stacks and the banknote block in the Money 99 window icon. -->
+  <defs>
+    <linearGradient id="note" x1="0" x2=".8" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff"/><stop offset=".52" stop-color="#faf9e6"/><stop offset="1" stop-color="#c3c3bd"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="1" y2=".35">
+      <stop stop-color="#80807e"/><stop offset=".45" stop-color="#cececc"/><stop offset="1" stop-color="#a3a3a1"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" x2="1" y1="0" y2=".25">
+      <stop stop-color="#195496"/><stop offset=".2" stop-color="#2875c4"/>
+      <stop offset=".48" stop-color="#5ab7ff"/><stop offset=".7" stop-color="#97d8ff"/>
+      <stop offset="1" stop-color="#377ebd"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#15457d"/><stop offset=".12" stop-color="#2365af"/>
+      <stop offset=".30" stop-color="#4d9be8"/><stop offset=".53" stop-color="#94d6ff"/>
+      <stop offset=".74" stop-color="#448edc"/><stop offset="1" stop-color="#215a96"/>
+    </linearGradient>
+    <path id="noteEdge" d="M 10.6,16.6 20.1,21.7 31.25,15.95"/>
+    <g id="coinEdge">
+      <path d="M-4.75,-.10 C-4.75,1.65 -2.45,3.05 .05,3.05 C2.68,3.05 4.75,1.78 4.75,.05
+               L4.75,2.16 C4.66,4.0 2.53,5.25 .0,5.25 C-2.58,5.25 -4.76,3.97 -4.75,2.16 Z"
+            fill="url(#rim)" stroke="#091c33" stroke-width=".78" stroke-linejoin="round"/>
+      <path d="M-3.92,2.45 C-2.87,3.84 -1.52,4.38 .0,4.40 C1.59,4.42 2.96,3.95 3.92,3.03"
+            fill="none" stroke="#86c3f3" stroke-width=".28" stroke-linecap="round"/>
+    </g>
+    <g id="stack">
+      <path d="M-4.65,0 C-4.65,-1.65 -2.52,-2.85 0,-2.85 C2.55,-2.85 4.65,-1.63 4.65,0
+               V14.15 C4.55,16.02 2.47,17.05 0,17.05 C-2.52,17.05 -4.65,15.91 -4.65,14.05Z" fill="#102640"/>
+      <use xlink:href="#coinEdge" transform="translate(0,11.9)"/>
+      <use xlink:href="#coinEdge" transform="translate(0,8.92)"/>
+      <use xlink:href="#coinEdge" transform="translate(0,5.94)"/>
+      <use xlink:href="#coinEdge" transform="translate(0,2.96)"/>
+      <use xlink:href="#coinEdge"/>
+      <ellipse cx="0" cy="0" rx="4.78" ry="3.0" fill="url(#blue)" stroke="#0b2542" stroke-width=".76"/>
+      <ellipse cx="-.02" cy="-.04" rx="3.68" ry="2.13" fill="none" stroke="#2e71ad" stroke-width=".4"/>
+      <path d="M-3.68,.02 C-3.70,-1.21 -2.05,-2.18 -.03,-2.18" fill="none"
+            stroke="#ddf3ff" stroke-width=".40" stroke-linecap="round"/>
+      <path d="M-1.54,.55 Q-.86,1.12 .48,.59 Q1.44,.21 .57,-.15 L-.43,-.40 Q-1.00,-.63 -.36,-.99 Q.39,-1.34 1.23,-.96"
+            fill="none" stroke="#215e9a" stroke-width=".48" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M2.6,12.4 13.55,6.43 31.45,15.86 31.45,22.72 20.03,28.92 2.6,19.64Z"
+          fill="url(#paper)" stroke="#242424" stroke-width=".83"/>
+    <path d="M2.6,12.4 20.03,21.64 20.03,28.83 2.6,19.64Z" fill="#a6a6a3" stroke="#373735" stroke-width=".68"/>
+    <g fill="none" stroke="#393939" stroke-width=".77">
+      <use xlink:href="#noteEdge" transform="translate(0,2.15)"/>
+      <use xlink:href="#noteEdge" transform="translate(0,4.24)"/>
+      <use xlink:href="#noteEdge" transform="translate(0,6.34)"/>
+    </g>
+    <path d="M2.6,12.4 13.55,6.43 31.45,15.86 20.03,21.78Z"
+          fill="url(#note)" stroke="#171717" stroke-width=".89"/>
+    <path d="M5.38,12.34 Q6.42,12.34 6.92,11.70 L12.65,8.62 Q13.49,8.83 14.36,8.39
+             L27.65,15.34 Q27.48,16.00 28.30,16.13 L20.86,20.14 Q20.09,19.70 19.38,20.00Z"
+          fill="#e9e9e1" stroke="#74746b" stroke-width=".49"/>
+    <ellipse cx="17.95" cy="14.57" rx="3.84" ry="2.01" transform="rotate(24 17.95 14.57)"
+             fill="#e9e9b6" stroke="#858574" stroke-width=".47"/>
+    <path d="M15.30,13.43 Q17.33,12.64 20.38,15.14 Q18.28,15.68 15.30,13.43Z" fill="#f7f9a3"/>
+    <path d="M12.10,9.54 13.49,8.98 14.81,9.68 13.40,10.31Z M24.14,16.17 25.43,15.50 26.91,16.18 25.53,16.90Z"
+          fill="#eeeb8b"/>
+    <path d="M20.04,22.19 20.04,28.38" stroke="#4a4a45" stroke-width=".46"/>
+  </g>
+  <use xlink:href="#stack" transform="translate(5.15 6.40) scale(.94 1.03)"/>
+  <use xlink:href="#stack" transform="translate(9.88 10.54) scale(.99 1.01)"/>
+</svg>

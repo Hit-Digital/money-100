@@ -1,0 +1,16 @@
+*.exe
+*.dll
+*.obj
+*.lib
+*.exp
+*.res
+*.pdb
+*.ilk
+*.mny
+*.mbf
+*.bak
+*.ini
+*.log
+*.anterior
+*.novo
+.vs/

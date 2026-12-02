@@ -1,0 +1,109 @@
+#include "client_launcher.cpp"
+#include "active_file.h"
+#include <iostream>
+
+static void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+template<class F> static void mustReject(F action,const char* message){
+    try{action();}catch(const std::exception&){return;}
+    throw std::runtime_error(message);
+}
+static void writeFixture(const fs::path& file,const char* bytes){
+    std::ofstream out(file,std::ios::binary);out<<bytes;out.close();require(bool(out),"cannot write test fixture");
+}
+static int holdTestFile(const wchar_t* file,const wchar_t* ready,const wchar_t* stop){
+    FileHandle handle(CreateFileW(file,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,0,nullptr));
+    FileHandle signal(OpenEventW(EVENT_MODIFY_STATE,FALSE,ready));
+    FileHandle wait(OpenEventW(SYNCHRONIZE,FALSE,stop));
+    if(handle.value==INVALID_HANDLE_VALUE || !signal.value || !wait.value || !SetEvent(signal.value))return 3;
+    return WaitForSingleObject(wait.value,30000)==WAIT_OBJECT_0?0:4;
+}
+static void testActiveFile(const fs::path& root,const fs::path& program){
+    auto base=root/L"one"/L"Mesmo.mny", homonym=root/L"two"/L"Mesmo.mny", other=root/L"two"/L"Outro.mny";
+    fs::create_directories(base.parent_path());fs::create_directories(other.parent_path());
+    for(auto& file:{base,homonym,other})writeFixture(file,"file ownership fixture");
+    {
+        FileHandle lock(CreateFileW(base.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_EXISTING,0,nullptr));
+        require(lock.value!=INVALID_HANDLE_VALUE,"exclusive fixture failed");
+        require(active_file::heldByCurrentProcess(base),"exclusive file not detected");
+        require(!active_file::heldByCurrentProcess(homonym) && !active_file::heldByCurrentProcess(other),"other path accepted");
+    }
+    require(!active_file::heldByCurrentProcess(base),"closed file accepted");
+    auto prefix=L"Local\\MoneyParcelasQa-"+std::to_wstring(GetCurrentProcessId());
+    auto ready=prefix+L"-ready", stop=prefix+L"-stop";
+    FileHandle signal(CreateEventW(nullptr,TRUE,FALSE,ready.c_str()));
+    FileHandle finish(CreateEventW(nullptr,TRUE,FALSE,stop.c_str()));
+    require(signal.value && finish.value,"cannot create test events");
+    auto args=L"\""+program.wstring()+L"\" /hold \""+base.wstring()+L"\" "+ready+L" "+stop;
+    PROCESS_INFORMATION process={}; STARTUPINFOW startup={};startup.cb=sizeof(startup);
+    require(CreateProcessW(program.c_str(),args.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&startup,&process)!=FALSE,"cannot start second file holder");
+    FileHandle child(process.hProcess);CloseHandle(process.hThread);
+    require(WaitForSingleObject(signal.value,10000)==WAIT_OBJECT_0,"other process did not signal");
+    const bool foreignAccepted=active_file::heldByCurrentProcess(base);
+    {
+        FileHandle shared(CreateFileW(base.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,0,nullptr));
+        require(shared.value!=INVALID_HANDLE_VALUE,"shared fixture failed");
+        const bool ownFileWithReader=active_file::heldByCurrentProcess(base);
+        SetEvent(finish.value);
+        require(WaitForSingleObject(child.value,10000)==WAIT_OBJECT_0,"other process did not exit");
+        require(!foreignAccepted,"foreign process accepted as this Money");
+        require(ownFileWithReader,"additional reader hid this process's open file");
+        require(active_file::heldByCurrentProcess(base),"re-opened file with one holder not detected");
+        require(!active_file::heldByCurrentProcess(homonym),"homonym accepted after reopening the original");
+    }
+    require(!active_file::heldByCurrentProcess(base),"closed file was cached after reopening");
+    require(!active_file::heldByCurrentProcess(root) && !active_file::heldByCurrentProcess(root/L"missing"),"invalid path accepted");
+}
+static int runTests(int argc,wchar_t** argv){
+    if(argc==5 && std::wstring(argv[1])==L"/hold")return holdTestFile(argv[2],argv[3],argv[4]);
+    if(argc!=2 && argc!=3)return 2;
+    const auto root=fs::absolute(argv[argc-1]);
+    require(!fs::exists(root) || fs::is_empty(root),"test directory must be empty");
+    fs::create_directories(root);
+    testActiveFile(root,fs::absolute(argv[0]));
+    if(argc==3)verifyMoney(fs::absolute(argv[1]));
+    else std::cout<<"Real Money compatibility check skipped (MONEY99_TEST_EXE not set).\n";
+    const auto fake=root/L"incompativel.exe";writeFixture(fake,"incompatible");
+    mustReject([&]{verifyMoney(fake);},"incompatible executable accepted");
+    const auto base=root/L"arquivo teste.mny";writeFixture(base,"test backup bytes");
+    auto backup=ensureBackup(root,base.wstring());
+    const auto original=file_hash::sha256(backup);
+    require(!original.empty() && original==file_hash::sha256(base),"backup content changed");
+    writeFixture(base,"changed after first use");
+    require(ensureBackup(root,base.wstring())==backup && file_hash::sha256(backup)==original,"first backup replaced");
+    mustReject([&]{ensureBackup(root,backup.wstring());},"snapshot accepted as working file");
+    mustReject([&]{ensureBackup(root,(root/L"missing.mny").wstring());},"missing source accepted");
+    {
+        FileHandle writer(CreateFileW(base.c_str(),GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,0,nullptr));
+        require(writer.value!=INVALID_HANDLE_VALUE,"writer fixture failed");
+        mustReject([&]{ensureBackup(root,base.wstring());},"file open for writing accepted");
+    }
+    auto checksum=backup;checksum+=L".sha256";
+    fs::remove(checksum);
+    require(ensureBackup(root,base.wstring())==backup && fs::exists(checksum),"legacy snapshot not adopted");
+    writeFixture(backup,"changed snapshot");
+    mustReject([&]{ensureBackup(root,base.wstring());},"changed snapshot accepted");
+    fs::remove(backup);
+    mustReject([&]{ensureBackup(root,base.wstring());},"missing registered snapshot silently recreated");
+    fs::remove(checksum);
+    writeFixture(backup,"");
+    mustReject([&]{ensureBackup(root,base.wstring());},"empty legacy snapshot accepted");
+    auto other=root/L"outra.mny";writeFixture(other,"");
+    mustReject([&]{ensureBackup(root,other.wstring());},"empty financial file accepted");
+
+    auto ini=root/L"abertura.ini";
+    const auto program=L"C:\\金額\\Money99.exe", account=L"C:\\支出\\João.mny";
+    saveSettings(ini,program,account);
+    require(readSetting(ini,L"programa")==program && readSetting(ini,L"arquivo")==account,"Unicode selections corrupted");
+    {
+        FileHandle locked(CreateFileW(ini.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr));
+        require(locked.value!=INVALID_HANDLE_VALUE,"settings lock failed");
+        mustReject([&]{saveSettings(ini,L"changed",L"also changed");},"locked settings replaced");
+    }
+    require(readSetting(ini,L"programa")==program && readSetting(ini,L"arquivo")==account,"partially updated selection");
+    std::cout<<"OK: file ownership, incompatible executable rejection, backup integrity and locks, legacy snapshots, isolated Unicode settings.\n";
+    return 0;
+}
+int wmain(int argc,wchar_t** argv){
+    try{return runTests(argc,argv);}
+    catch(const std::exception& error){std::cerr<<"FAIL: "<<error.what()<<'\n';return 1;}
+}

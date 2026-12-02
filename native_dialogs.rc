@@ -1,0 +1,42 @@
+#include <windows.h>
+#include <commctrl.h>
+#include "setup_resources.h"
+IDI_MONEY_PARCELAS ICON "money-parcelas.ico"
+101 DIALOGEX 0,0,310,180
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Parcelamento - opções desta conta"
+FONT 9,"Tahoma"
+BEGIN
+ LTEXT "Qual intervalo deve aparecer selecionado para esta conta?",1003,10,9,290,12
+ AUTORADIOBUTTON "A cada 30 dias",1001,12,29,280,13,WS_GROUP
+ AUTORADIOBUTTON "No mesmo dia de cada mês",1002,12,46,280,13
+ LTEXT "Data: informe a data da primeira parcela no lançamento.",-1,12,68,285,14
+ LTEXT "Número: informe a data da compra ou sua referência. Na listagem, a parcela aparecerá ao lado dela (por exemplo, 25/11/2026 1/3).",-1,12,87,285,25
+ LTEXT "Na opção mensal, se o dia escolhido não existir no mês, a parcela vence no último dia daquele mês.",-1,12,117,285,25
+ DEFPUSHBUTTON "Salvar opções",IDOK,139,157,76,16
+ PUSHBUTTON "Cancelar",IDCANCEL,221,157,76,16
+END
+103 DIALOGEX 0,0,336,241
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Conferir parcelamento"
+FONT 9,"Tahoma"
+BEGIN
+ EDITTEXT 1010,10,9,316,33,ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+ GROUPBOX "Vencimento das parcelas",-1,10,46,316,33
+ AUTORADIOBUTTON "A cada &30 dias",1001,19,59,104,13,WS_GROUP | WS_TABSTOP
+ AUTORADIOBUTTON "No &mesmo dia de cada mês",1002,129,59,188,13
+ CONTROL "",1011,"SysListView32",WS_CHILD | WS_VISIBLE | WS_BORDER | WS_GROUP | WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER,10,85,316,104
+ LTEXT "",1012,11,195,314,21,SS_NOPREFIX
+ DEFPUSHBUTTON "&Gravar parcelas",IDOK,167,216,85,17,WS_GROUP
+ PUSHBUTTON "Cancelar",IDCANCEL,258,216,68,17
+END
+102 DIALOGEX 0,0,356,280
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+CAPTION "Conferir parcelamento"
+FONT 9,"Tahoma"
+BEGIN
+ LTEXT "Confira a conta, os números, as datas e os valores antes de gravar.",-1,10,8,335,13
+ EDITTEXT 1007,10,27,335,219,ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+ DEFPUSHBUTTON "Gravar parcelas",IDOK,179,255,85,17
+ PUSHBUTTON "Cancelar",IDCANCEL,270,255,75,17
+END

@@ -1,0 +1,17 @@
+#define MONEY_SETUP
+#include "client_icon.rc"
+// Installation banner artwork from https://hitdigital.com.br/assets/logo-hit-branco.svg.
+IDB_HIT_LOGO BITMAP "hit-logo.bmp"
+IDD_SETUP DIALOGEX 0,0,290,171
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Instalação do Money 100"
+FONT 9,"Segoe UI"
+BEGIN
+ CONTROL "HIT Digital — Money 100",IDC_SETUP_HEADER,"Static",SS_OWNERDRAW,0,0,290,46
+ LTEXT "Adicione o parcelamento de débitos de cartão e de conta corrente ao Microsoft Money 99 em português.\n\nFeche o Money antes de instalar. O atalho Money 100 ficará na Área de Trabalho e no menu Iniciar.",IDC_SETUP_BODY,12,56,266,82,SS_NOPREFIX
+ DEFPUSHBUTTON "&Instalar",IDOK,142,145,66,17
+ PUSHBUTTON "Cancelar",IDCANCEL,212,145,66,17
+END
+201 RCDATA "Money 100.exe"
+202 RCDATA "MoneyParcelas.dll"
+1 RT_MANIFEST "client.manifest"
