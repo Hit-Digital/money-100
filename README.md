@@ -2,9 +2,15 @@
 
 Extensão da Hit Digital para lançar débitos parcelados no Microsoft Money 99 em português, em contas correntes e cartões. O usuário informa o número de parcelas abaixo de **Montante** e confere o número, a data e o valor de cada lançamento antes de gravar.
 
-## Estado da versão 0.51
+## Alerta de antivírus na versão 0.51
 
-Distribuição para clientes suspensa enquanto a equipe verifica o alerta de segurança. Na análise apresentada em 2 de dezembro de 2026, nove de 67 mecanismos do VirusTotal sinalizaram o ZIP. O repositório contém os fontes para revisão.
+Em 2 de dezembro de 2026, a Bitdefender analisou o `Money 100.exe`, confirmou que o arquivo estava limpo e informou que removeria a detecção nas atualizações seguintes. O alerta da Bitdefender para esse arquivo foi um **falso positivo**, conforme o chamado `01208571`.
+
+Uma possível explicação para o alerta é a forma como a extensão funciona. Para exibir o campo **Parcelas** logo abaixo de **Montante**, o Money 100 altera a tela do Microsoft Money 99 enquanto ele está aberto, sem modificar o executável original no disco. Antivírus podem sinalizar esse tipo de interação entre dois programas por precaução. A Bitdefender não informou o motivo exato da detecção.
+
+### Histórico da distribuição
+
+A distribuição para clientes foi suspensa após o alerta. Na análise apresentada em 2 de dezembro de 2026, nove de 67 mecanismos do VirusTotal sinalizaram o ZIP. A tabela identifica o pacote e o instalador daquela análise.
 
 | Arquivo analisado | SHA-256 verificado localmente |
 | --- | --- |
