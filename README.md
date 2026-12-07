@@ -2,6 +2,16 @@
 
 Extensão da Hit Digital para lançar débitos parcelados no Microsoft Money 99 em português, em contas correntes e cartões. O usuário informa o número de parcelas abaixo de **Montante** e confere o número, a data e o valor de cada lançamento antes de gravar.
 
+## Compatibilidade da versão 0.52
+
+A versão 0.52 corrige a rejeição do `MSMONEY.EXE` da mídia do Money 99 em português (7.00.0723) e mantém o suporte ao executável da instalação de teste. O lançador verifica a identificação SHA-256 do executável inteiro e dos quatro componentes exigidos. Os componentes podem estar ao lado do executável ou na subpasta `System`. Se houver cópias nos dois locais, todas precisam corresponder às referências.
+
+Para atualizar, feche o Money, execute o novo instalador e abra o atalho **Money 100**. Quando solicitado, selecione o `MSMONEY.EXE` da sua instalação habitual. Se a cópia do executável for desconhecida, o aviso mostrará o SHA-256 que pode ser enviado ao suporte. A verificação acontece antes de abrir a base financeira.
+
+O instalador distribuído como `Instalar-Money-100-0.52.exe` tem SHA-256 `d08b018749cc453b5ae263a73f367f6746229b414f36213a68c25488e3bbe7f2`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.52.exe -Algorithm SHA256`.
+
+A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.52 não tem assinatura digital.
+
 ## Alerta de antivírus na versão 0.51
 
 Em 2 de dezembro de 2026, a Bitdefender analisou o `Money 100.exe`, confirmou que o arquivo estava limpo e informou que removeria a detecção nas atualizações seguintes. O alerta da Bitdefender para esse arquivo foi um **falso positivo**, conforme o chamado `01208571`.
@@ -31,4 +41,4 @@ A compilação gera a extensão `MoneyParcelas.dll`, o lançador `Money 100.exe`
 
 Execute `.\build.cmd` para compilar e testar o cálculo, as datas, a conferência, a exibição, a recuperação de lotes, o lançador e a instalação em uma pasta temporária. O teste de integração usa uma janela simulada em uma área de trabalho isolada. Os testes criam seus próprios dados.
 
-Para incluir a verificação de compatibilidade com uma instalação local do Money 99 em português, defina `MONEY99_TEST_EXE` com o caminho completo de `MSMONEY.EXE` antes de executar `.\build.cmd`.
+Para testar a compatibilidade com as duas referências locais, defina `MONEY99_TEST_EXE` com o caminho completo de `MSMONEY.EXE` da instalação de teste e `MONEY99_TEST_EXE_MEDIA` com o caminho do executável da mídia extraída. Cada referência deve estar acompanhada das quatro DLLs. Execute `.\build.cmd`. Os testes usam cópias temporárias para verificar arquivos alterados, ausentes e divergentes nas duas pastas.

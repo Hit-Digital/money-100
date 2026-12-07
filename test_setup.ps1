@@ -67,6 +67,9 @@ try {
         if ($env:MONEY99_TEST_EXE) {
             $clientArgs += (Resolve-Path -LiteralPath $env:MONEY99_TEST_EXE).Path
         }
+        if ($env:MONEY99_TEST_EXE_MEDIA) {
+            $clientArgs += (Resolve-Path -LiteralPath $env:MONEY99_TEST_EXE_MEDIA).Path
+        }
         $clientArgs += Join-Path $testRoot 'client'
         & (Join-Path $package 'test_client.exe') @clientArgs
         if ($LASTEXITCODE -ne 0) {throw "Launcher tests exited with $LASTEXITCODE"}

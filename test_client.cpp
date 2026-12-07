@@ -53,15 +53,58 @@ static void testActiveFile(const fs::path& root,const fs::path& program){
     require(!active_file::heldByCurrentProcess(base),"closed file was cached after reopening");
     require(!active_file::heldByCurrentProcess(root) && !active_file::heldByCurrentProcess(root/L"missing"),"invalid path accepted");
 }
+// Use copies in the new test directory; never write into either reference installation.
+static void testCompatibility(const fs::path& reference,const fs::path& fixture){
+    verifyMoney(reference);
+    const auto system=fixture/L"System";
+    fs::create_directories(system);
+    const auto exe=fixture/L"MSMONEY.EXE";
+    fs::copy_file(reference,exe);
+    const wchar_t* names[]={L"mnyob99.dll",L"mscofd.dll",L"msofd.dll",L"mnyutil.dll"};
+    for(const auto name:names){
+        fs::path source=reference.parent_path()/name;
+        if(!fs::exists(source))source=reference.parent_path()/L"System"/name;
+        fs::copy_file(source,system/name);
+        fs::permissions(system/name,fs::perms::owner_write,fs::perm_options::add);
+    }
+    verifyMoney(exe); // System only.
+    for(const auto name:names)fs::rename(system/name,fixture/name);
+    verifyMoney(exe); // Root only.
+    fs::rename(fixture/names[0],system/names[0]);
+    mustReject([&]{verifyMoney(exe);},"split component set accepted");
+    fs::copy_file(system/names[0],fixture/names[0]);
+    verifyMoney(exe); // Matching duplicate.
+    writeFixture(system/names[0],"unexpected");
+    mustReject([&]{verifyMoney(exe);},"invalid System duplicate hidden by valid root");
+    fs::copy_file(fixture/names[0],system/names[0],fs::copy_options::overwrite_existing);
+    for(size_t i=1;i<4;++i)fs::copy_file(fixture/names[i],system/names[i]);
+    writeFixture(fixture/names[0],"unexpected");
+    mustReject([&]{verifyMoney(exe);},"invalid root duplicate hidden by valid System");
+    fs::remove(fixture/names[0]);
+    fs::remove(system/names[0]);
+    mustReject([&]{verifyMoney(exe);},"missing component accepted");
+    fs::path source=reference.parent_path()/names[0];
+    if(!fs::exists(source))source=reference.parent_path()/L"System"/names[0];
+    fs::copy_file(source,system/names[0]);
+    verifyMoney(exe);
+    fs::permissions(exe,fs::perms::owner_write,fs::perm_options::add);
+    std::fstream edit(exe,std::ios::in|std::ios::out|std::ios::binary);
+    char byte=0;edit.read(&byte,1);edit.seekp(0);edit.put(static_cast<char>(byte^1));edit.close();
+    require(bool(edit) && fs::file_size(exe)==fs::file_size(reference),"invalid mutation fixture");
+    mustReject([&]{verifyMoney(exe);},"single-byte change in executable accepted");
+}
 static int runTests(int argc,wchar_t** argv){
     if(argc==5 && std::wstring(argv[1])==L"/hold")return holdTestFile(argv[2],argv[3],argv[4]);
-    if(argc!=2 && argc!=3)return 2;
+    if(argc<2 || argc>4)return 2;
     const auto root=fs::absolute(argv[argc-1]);
     require(!fs::exists(root) || fs::is_empty(root),"test directory must be empty");
     fs::create_directories(root);
     testActiveFile(root,fs::absolute(argv[0]));
-    if(argc==3)verifyMoney(fs::absolute(argv[1]));
-    else std::cout<<"Real Money compatibility check skipped (MONEY99_TEST_EXE not set).\n";
+    for(int i=1;i<argc-1;++i){
+        testCompatibility(fs::absolute(argv[i]),root/(L"compat-"+std::to_wstring(i)));
+        std::cout<<"OK: reference "<<i<<", original layouts, conflicting and missing components, modified executable.\n";
+    }
+    if(argc==2)std::cout<<"Real Money compatibility check skipped (no reference executable supplied).\n";
     const auto fake=root/L"incompativel.exe";writeFixture(fake,"incompatible");
     mustReject([&]{verifyMoney(fake);},"incompatible executable accepted");
     const auto base=root/L"arquivo teste.mny";writeFixture(base,"test backup bytes");

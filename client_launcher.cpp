@@ -28,13 +28,36 @@ static std::wstring choose(const wchar_t* title,const wchar_t* filter){
     return GetOpenFileNameW(&dialog)?path:L"";
 }
 static void verifyMoney(const fs::path& exe){
-    const struct {const wchar_t* name;const wchar_t* digest;} required[]={
-        {L"mnyob99.dll",L"09554dbda4b48d01370e247ba7a5881b07ac183aad7b21782903e28df36614df"},
-        {L"mscofd.dll",L"86e8ebae269530e71a9a14ba28d7207468fc957beebf4bf7c7fe3330a2090aa3"},
-        {L"msofd.dll",L"bf01549588b34019171b88eb1396e801744415c8995e3115cc62df688c7a517e"},
-        {L"mnyutil.dll",L"23555ab269fda97492b6e89b16049498a27af6a4a26da3d9d3d48a9132cf0985"}};
-    if(file_hash::sha256(exe)!=L"f858434b47567be85bf998c7fcdabc35e655516474f4fc74f88c9ff0ffc9455d")throw std::runtime_error("Esta versão do Money ainda não foi validada. Selecione o Money 99 em português compatível.");
-    for(auto& file:required)if(file_hash::sha256(exe.parent_path()/file.name)!=file.digest)throw std::runtime_error("Os arquivos desta instalação do Money diferem da versão validada. Nenhum arquivo financeiro foi aberto.");
+    // Both references are full-file SHA-256 digests of Money 99 7.00.0723 (Portuguese).
+    const auto digest=file_hash::sha256(exe);
+    if(digest.empty())throw std::runtime_error("Não foi possível ler o programa selecionado. Selecione o MSMONEY.EXE da instalação do Money 99.");
+    if(digest!=L"a808c184c9397ba49ef46b19c80fbe8b403a2471619fffe89c1840517c3d5650" &&  // original media
+       digest!=L"f858434b47567be85bf998c7fcdabc35e655516474f4fc74f88c9ff0ffc9455d"){  // tested installation
+        std::string hex;
+        for(wchar_t ch:digest)hex.push_back(static_cast<char>(ch));
+        throw std::runtime_error("Esta cópia do MSMONEY.EXE ainda não foi validada. Nenhum arquivo financeiro foi aberto. Envie ao suporte a identificação SHA-256 abaixo.\n\n"+hex);
+    }
+    const struct {const char* name;const wchar_t* digest;} required[]={
+        {"mnyob99.dll",L"09554dbda4b48d01370e247ba7a5881b07ac183aad7b21782903e28df36614df"},
+        {"mscofd.dll",L"86e8ebae269530e71a9a14ba28d7207468fc957beebf4bf7c7fe3330a2090aa3"},
+        {"msofd.dll",L"bf01549588b34019171b88eb1396e801744415c8995e3115cc62df688c7a517e"},
+        {"mnyutil.dll",L"23555ab269fda97492b6e89b16049498a27af6a4a26da3d9d3d48a9132cf0985"}};
+    const fs::path folders[]={exe.parent_path(),exe.parent_path()/L"System"};
+    bool complete[]={true,true};
+    for(const auto& file:required){
+        bool found=false;
+        for(size_t i=0;i<2;++i){
+            const auto path=folders[i]/file.name;
+            if(!fs::exists(path)){complete[i]=false;continue;}
+            found=true;
+            // A matching copy must never mask an unexpected copy in the other directory.
+            if(file_hash::sha256(path)!=file.digest)
+                throw std::runtime_error(std::string("O arquivo ")+file.name+" não pôde ser validado. Nenhum arquivo financeiro foi aberto.");
+        }
+        if(!found)throw std::runtime_error(std::string("Não foi encontrado o arquivo ")+file.name+" na instalação do Money 99. Nenhum arquivo financeiro foi aberto.");
+    }
+    if(!complete[0] && !complete[1])
+        throw std::runtime_error("Os componentes do Money 99 precisam estar juntos na pasta do programa ou na subpasta System. Nenhum arquivo financeiro foi aberto.");
 }
 static std::wstring readSetting(const fs::path& ini,const wchar_t* key){wchar_t value[MAX_PATH]={};GetPrivateProfileStringW(L"Money",key,L"",value,MAX_PATH,ini.c_str());return value;}
 struct FileHandle {
