@@ -2,7 +2,13 @@
 
 Extensão da Hit Digital para lançar débitos parcelados no Microsoft Money 99 em português, em contas correntes e cartões. O usuário informa o número de parcelas abaixo de **Montante** e confere o número, a data e o valor de cada lançamento antes de gravar.
 
-## Compatibilidade da versão 0.53
+## Compatibilidade da versão 0.54
+
+A versão 0.54 corrige a identificação da base aberta quando o Restart Manager do Windows falha dentro do processo do Money. A extensão consulta os arquivos abertos no próprio processo e compara a identidade do arquivo financeiro. Em sistemas sem essa consulta, mantém a verificação anterior. Uma base diferente ou aberta apenas por outro processo continua sendo recusada.
+
+Também trata a retirada do zero inicial em datas usadas no campo Número. Por exemplo, se o Money armazenar 8/12/2026, a listagem exibe 08/12/2026 1/3. A comparação só aceita datas equivalentes ou referências exatamente iguais. O preenchimento dos controles nativos agora obtém o editor de texto depois de dar foco ao campo.
+
+O teste no Money real usou o executável e as quatro DLLs recebidos do cliente e uma cópia de uma base de testes local. Foram gravados R$ 100,00 em três parcelas no cartão, com vencimentos mensais, e R$ 100,00 em três parcelas na conta corrente, com intervalo de 30 dias. A base foi fechada e reaberta para conferir os seis lançamentos. Os arquivos originais foram preservados e as configurações locais foram restauradas.
 
 A versão 0.53 acrescenta suporte a uma terceira cópia verificada do `MSMONEY.EXE` do Money 99 em português (7.00.0723), recebida de uma instalação de cliente. Os cabeçalhos e todas as seções fora dos recursos são idênticos à referência da mídia. A diferença está restrita a um recurso de 149 bytes. As quatro DLLs também são idênticas às referências.
 
@@ -10,9 +16,9 @@ O suporte às duas cópias anteriores foi mantido. O lançador verifica a identi
 
 Para atualizar, feche o Money, execute o novo instalador e abra o atalho **Money 100**. Quando solicitado, selecione o `MSMONEY.EXE` da sua instalação habitual. Se a cópia do executável for desconhecida, o aviso mostrará o SHA-256 que pode ser enviado ao suporte. A verificação acontece antes de abrir a base financeira.
 
-O instalador distribuído como `Instalar-Money-100-0.53.exe` tem SHA-256 `caab94af026fec30abc3c8600e66795a3d9575cc6447d4e50c307e93e8d9747d`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.53.exe -Algorithm SHA256`.
+O instalador distribuído como `Instalar-Money-100-0.54.exe` tem SHA-256 `78b466878103f5557ebeab4be8721224feae366d1e66770e87512c58be159693`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.54.exe -Algorithm SHA256`.
 
-A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.53 não tem assinatura digital.
+A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.54 não tem assinatura digital.
 
 ## Alerta de antivírus na versão 0.51
 
@@ -44,3 +50,5 @@ A compilação gera a extensão `MoneyParcelas.dll`, o lançador `Money 100.exe`
 Execute `.\build.cmd` para compilar e testar o cálculo, as datas, a conferência, a exibição, a recuperação de lotes, o lançador e a instalação em uma pasta temporária. O teste de integração usa uma janela simulada em uma área de trabalho isolada. Os testes criam seus próprios dados.
 
 Para testar a compatibilidade com as três referências locais, defina `MONEY99_TEST_EXE` com o caminho completo de `MSMONEY.EXE` da instalação de teste, `MONEY99_TEST_EXE_MEDIA` com o caminho do executável da mídia extraída e `MONEY99_TEST_EXE_CLIENT` com o caminho da terceira cópia verificada. Cada referência deve estar acompanhada das quatro DLLs. Execute `.\build.cmd`. Os testes usam cópias temporárias para verificar arquivos alterados, ausentes e divergentes nas duas pastas. Os executáveis e DLLs do Money 99 são fornecidos localmente e não fazem parte deste repositório.
+
+A suíte também verifica a identificação direta de um arquivo aberto pelo processo, a rejeição de um arquivo aberto apenas por outro processo e a exclusão do identificador temporário usado para consultar os metadados. Os testes de exibição cobrem datas com zero inicial, anos bissextos e referências que não são datas.

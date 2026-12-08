@@ -2,6 +2,7 @@
 #include <shellapi.h>
 #include "journal_store.h"
 #include "purchase_review.h"
+#include "reference_number.h"
 
 static bool busy=false,internalSave=false,saveQueued=false;
 static std::wstring initialTitle;
@@ -109,14 +110,15 @@ static void NewEditor(){
 }
 static void Field(int id,const std::wstring& value){
     HWND w=GetDlgItem(editor,id);if(!w)throw std::runtime_error("Controle nativo indisponível.");
-    HWND child=GetDlgItem(w,1001);
     SetFocus(w);
+    HWND child=GetDlgItem(w,1001);
     if(child){
         SetFocus(child);SendMessageW(child,EM_SETSEL,0,-1);
         SendMessageW(child,WM_CHAR,VK_BACK,1);
         for(wchar_t c:value)SendMessageW(child,WM_CHAR,c,1);
     }else SetWindowTextW(w,value.c_str());
-    if(Read(w)!=value)throw std::runtime_error("O Money não aceitou o texto no campo nativo.");
+    if(id==0?!installments::sameReference(value,Read(w)):Read(w)!=value)
+        throw std::runtime_error("O Money não aceitou o texto no campo nativo.");
 
 }
 static void NativeCommit(){
@@ -159,8 +161,8 @@ static BOOL CALLBACK DismissBatchRecurrence(HWND w,LPARAM){
     const auto index=(size_t)activeBatch.confirmed;
     if(activeBatch.version>=3 && index<activeBatch.rows.size() && Read(w)==L"Microsoft Money" &&
        !activeBatch.numberPrefix.empty() &&
-       Read(GetDlgItem(w,3171))==L"'"+activeBatch.numberPrefix+L"' já foi usado como um número de pagamento nesta conta. Deseja usá-lo novamente?" &&
-       Read(GetDlgItem(editor,0))==installments::storedRowNumber(activeBatch,index) &&
+       Read(GetDlgItem(w,3171))==L"'"+Read(GetDlgItem(editor,0))+L"' já foi usado como um número de pagamento nesta conta. Deseja usá-lo novamente?" &&
+       installments::sameReference(installments::storedRowNumber(activeBatch,index),Read(GetDlgItem(editor,0))) &&
        Read(GetDlgItem(editor,8))==installments::rowMemo(activeBatch,index) && GetDlgItem(w,3170) && GetDlgItem(w,1) && GetDlgItem(w,2)){
         PostMessageW(w,WM_COMMAND,MAKEWPARAM(1,BN_CLICKED),(LPARAM)GetDlgItem(w,1));return TRUE;
     }
@@ -220,7 +222,7 @@ static void CALLBACK BatchTick(HWND,UINT,UINT_PTR,DWORD){
         case 5:if(b.version>=2)Field(0,installments::storedRowNumber(b,i));break;
         case 6:Field(4,installments::currency(b.rows[i].cents).substr(3));SetFocus(GetDlgItem(editor,27));break;
         case 7:{
-            if(b.version>=2 && Read(GetDlgItem(editor,0))!=installments::storedRowNumber(b,i))throw std::runtime_error("O Money alterou o Número; parcela não enviada.");
+            if(b.version>=2 && !installments::sameReference(installments::storedRowNumber(b,i),Read(GetDlgItem(editor,0))))throw std::runtime_error("O Money alterou o Número; parcela não enviada.");
             if(Read(GetDlgItem(editor,2))!=b.payee)throw std::runtime_error("O Money alterou o favorecido; parcela não enviada.");
             if(Read(GetDlgItem(editor,10))!=b.category)throw std::runtime_error("O Money alterou a categoria; parcela não enviada.");
             if(Read(GetDlgItem(editor,8))!=installments::rowMemo(b,i) || !installments::equal(installments::parseDate(Read(GetDlgItem(editor,1))),b.rows[i].date))throw std::runtime_error("O Money alterou memo ou data; parcela não enviada.");

@@ -25,9 +25,16 @@ static void testActiveFile(const fs::path& root,const fs::path& program){
         FileHandle lock(CreateFileW(base.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_EXISTING,0,nullptr));
         require(lock.value!=INVALID_HANDLE_VALUE,"exclusive fixture failed");
         require(active_file::heldByCurrentProcess(base),"exclusive file not detected");
+        bool queried=false;
+        const bool direct=active_file::heldByOwnHandle(base.wstring(),queried);
+        if(queried)require(direct,"own-handle check lost the exclusive financial file");
         require(!active_file::heldByCurrentProcess(homonym) && !active_file::heldByCurrentProcess(other),"other path accepted");
     }
     require(!active_file::heldByCurrentProcess(base),"closed file accepted");
+    {
+        bool queried=false;
+        require(!active_file::heldByOwnHandle(base.wstring(),queried),"metadata reference counted as the working financial file");
+    }
     auto prefix=L"Local\\MoneyParcelasQa-"+std::to_wstring(GetCurrentProcessId());
     auto ready=prefix+L"-ready", stop=prefix+L"-stop";
     FileHandle signal(CreateEventW(nullptr,TRUE,FALSE,ready.c_str()));

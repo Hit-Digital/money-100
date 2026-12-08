@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include "reference_number.h"
 
 namespace installments {
 struct InstallmentTag {std::string suffix;bool referenceOnly=false;};
@@ -28,6 +29,7 @@ inline std::string displayNumber(const std::string& stored,const std::string& me
     auto tag=installmentTag(memo);if(tag.suffix.empty())return stored;
     // Old versions already wrote the suffix into Number. Never append twice.
     if(!tag.referenceOnly && (stored==tag.suffix || (stored.size()>tag.suffix.size() && stored.compare(stored.size()-tag.suffix.size(),tag.suffix.size(),tag.suffix)==0 && stored[stored.size()-tag.suffix.size()-1]==' ')))return stored;
-    return stored+(stored.empty()?"":" ")+tag.suffix;
+    const auto reference=tag.referenceOnly?referenceDate(stored):stored;
+    return reference+(reference.empty()?"":" ")+tag.suffix;
 }
 }

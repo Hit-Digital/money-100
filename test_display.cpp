@@ -14,6 +14,15 @@ int main(){
     require(displayNumber("1/3",explicitReference)=="1/3 1/3");
     require(displayNumber("",explicitReference)=="1/3");
     require(displayNumber("25/11/2026",explicitReference)=="25/11/2026 1/3");
+    require(displayNumber("8/12/2026",explicitReference)=="08/12/2026 1/3");
+    require(displayNumber("1/1/2027",explicitReference)=="01/01/2027 1/3");
+    require(displayNumber("29/2/2028",explicitReference)=="29/02/2028 1/3");
+    require(displayNumber("29/2/2027",explicitReference)=="29/2/2027 1/3");
+    require(displayNumber("8/12/2026","Memo normal")=="8/12/2026");
+    require(displayNumber("000123",explicitReference)=="000123 1/3");
+    require(sameReference(L"08/12/2026",L"8/12/2026"));
+    require(!sameReference(L"08/12/2026",L"9/12/2026"));
+    require(!sameReference(L"000123",L"123"));
     require(displayNumber("25/11/2026","Memo normal")=="25/11/2026");
     require(displayNumber("25/11/2026",memo+"  ")=="25/11/2026 1/3");
     for(const auto& invalid:{"[P99:e77ac4e235d2:0/3]","[P99:e77ac4e235d2:4/3]","[P99:e77ac4e235d2:1/601]","[P99:e77ac4e235d2:1/1]","[P99:e77ac4e235d2:01/3]","[P99:e77ac4e235d2:1/3] outro","[P99:invalid:1/3]","[P99:e77ac4e235d2:1/3] [P99:e77ac4e235d2:2/3]"})
