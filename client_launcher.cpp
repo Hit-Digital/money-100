@@ -8,6 +8,8 @@
 #include <fstream>
 #include <string>
 #include <stdexcept>
+#include <vector>
+#include <algorithm>
 #include "error_text.h"
 #include "file_hash.h"
 namespace fs=std::filesystem;
@@ -27,7 +29,7 @@ static std::wstring choose(const wchar_t* title,const wchar_t* filter){
     dialog.lpstrFile=path;dialog.nMaxFile=MAX_PATH;dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
     return GetOpenFileNameW(&dialog)?path:L"";
 }
-static void verifyMoney(const fs::path& exe){
+static fs::path verifyMoney(const fs::path& exe){
     // Full-file SHA-256 references for Money 99 7.00.0723 (Portuguese).
     const auto digest=file_hash::sha256(exe);
     if(digest.empty())throw std::runtime_error("Não foi possível ler o programa selecionado. Selecione o MSMONEY.EXE da instalação do Money 99.");
@@ -59,6 +61,28 @@ static void verifyMoney(const fs::path& exe){
     }
     if(!complete[0] && !complete[1])
         throw std::runtime_error("Os componentes do Money 99 precisam estar juntos na pasta do programa ou na subpasta System. Nenhum arquivo financeiro foi aberto.");
+    return fs::absolute(folders[complete[0]?0:1]);
+}
+static std::vector<wchar_t> moneyEnvironment(const fs::path& exe,const fs::path& components){
+    auto raw=GetEnvironmentStringsW();
+    if(!raw)throw std::runtime_error("Não foi possível preparar o ambiente de abertura do Money.");
+    struct Environment {LPWCH value;~Environment(){FreeEnvironmentStringsW(value);}} inherited{raw};
+    std::vector<std::wstring> entries;
+    std::wstring previousPath;
+    for(auto item=raw;*item;item+=wcslen(item)+1){
+        if(!_wcsnicmp(item,L"PATH=",5))previousPath=item+5;
+        else entries.emplace_back(item);
+    }
+    auto path=components.wstring();
+    const auto system=fs::absolute(exe.parent_path()/L"System");
+    if(system!=components && fs::is_directory(system))path+=L";"+system.wstring();
+    if(!previousPath.empty())path+=L";"+previousPath;
+    entries.push_back(L"Path="+path);
+    std::sort(entries.begin(),entries.end(),[](const auto& a,const auto& b){return _wcsicmp(a.c_str(),b.c_str())<0;});
+    std::vector<wchar_t> block;
+    for(const auto& entry:entries){block.insert(block.end(),entry.begin(),entry.end());block.push_back(0);}
+    block.push_back(0);
+    return block;
 }
 static std::wstring readSetting(const fs::path& ini,const wchar_t* key){wchar_t value[MAX_PATH]={};GetPrivateProfileStringW(L"Money",key,L"",value,MAX_PATH,ini.c_str());return value;}
 struct FileHandle {
@@ -149,7 +173,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR command,int){
         if(wcsstr(command,L"/configurar")){exe.clear();base.clear();}
         if(exe.empty() || !fs::exists(exe))exe=choose(L"Selecione o programa Microsoft Money 99",L"Microsoft Money (MSMONEY.EXE)\0MSMONEY.EXE;MoneyPOC.exe\0\0");
         if(exe.empty()){CloseHandle(singleton);return 0;}
-        verifyMoney(exe);
+        const auto components=verifyMoney(exe);
         if(base.empty() || !fs::exists(base))base=choose(L"Selecione seu arquivo financeiro do Money",L"Arquivo do Money (*.mny)\0*.mny\0\0");
         if(base.empty()){CloseHandle(singleton);return 0;}
         if(_wcsicmp(fs::path(base).extension().c_str(),L".mny"))throw std::runtime_error("Selecione um arquivo .mny existente.");
@@ -163,8 +187,9 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR command,int){
         auto callback=dll?(HOOKPROC)GetProcAddress(dll,"_MoneyHook@12"):nullptr;
         if(!callback){if(dll)FreeLibrary(dll);throw std::runtime_error("A extensão não foi encontrada. Reinstale Money 100.");}
         std::wstring args=L"\""+exe+L"\" \""+base+L"\"";
+        auto environment=moneyEnvironment(exe,components);
         STARTUPINFOW startup={};startup.cb=sizeof(startup);PROCESS_INFORMATION process={};
-        if(!CreateProcessW(exe.c_str(),&args[0],nullptr,nullptr,FALSE,0,nullptr,fs::path(exe).parent_path().c_str(),&startup,&process)){FreeLibrary(dll);throw std::runtime_error("Não foi possível abrir o Money.");}
+        if(!CreateProcessW(exe.c_str(),&args[0],nullptr,nullptr,FALSE,CREATE_UNICODE_ENVIRONMENT,environment.data(),components.c_str(),&startup,&process)){FreeLibrary(dll);throw std::runtime_error("Não foi possível abrir o Money.");}
         auto eventName=L"Local\\MoneyParcelasReady-"+std::to_wstring(process.dwProcessId);
         HANDLE ready=CreateEventW(nullptr,TRUE,FALSE,eventName.c_str());
         HHOOK hook=nullptr;Target target={process.dwProcessId,nullptr};

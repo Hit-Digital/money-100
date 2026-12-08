@@ -10,6 +10,40 @@ template<class F> static void mustReject(F action,const char* message){
 static void writeFixture(const fs::path& file,const char* bytes){
     std::ofstream out(file,std::ios::binary);out<<bytes;out.close();require(bool(out),"cannot write test fixture");
 }
+static std::wstring environmentValue(const wchar_t* name){
+    DWORD size=GetEnvironmentVariableW(name,nullptr,0);
+    if(!size)return {};
+    std::wstring value(size,L'\0');
+    DWORD length=GetEnvironmentVariableW(name,value.data(),size);
+    require(length<size,"environment read failed");value.resize(length);return value;
+}
+static int environmentChild(const wchar_t* directory,const wchar_t* prefix){
+    wchar_t cwd[MAX_PATH]={};GetCurrentDirectoryW(MAX_PATH,cwd);
+    return fs::path(cwd)==fs::path(directory) && environmentValue(L"Path").rfind(prefix,0)==0?0:5;
+}
+static void testEnvironment(const fs::path& root,const fs::path& program){
+    const auto directory=root/L"ambiente João"/L"System";
+    fs::create_directories(directory);
+    const auto exe=directory.parent_path()/L"MSMONEY.EXE";
+    const auto parentPath=environmentValue(L"Path");
+    auto block=moneyEnvironment(exe,directory);
+    require(block.size()>1 && !block.back() && !block[block.size()-2],"missing environment terminators");
+    std::wstring childPath;int count=0;
+    for(auto item=block.data();*item;item+=wcslen(item)+1){
+        if(!_wcsnicmp(item,L"PATH=",5)){childPath=item+5;++count;}
+    }
+    const auto expected=directory.wstring()+(parentPath.empty()?L"":L";"+parentPath);
+    require(count==1 && childPath==expected,"component search path or inherited Path changed");
+    require(environmentValue(L"Path")==parentPath,"launcher changed its own Path");
+    auto args=L"\""+program.wstring()+L"\" /environment \""+directory.wstring()+L"\" \""+directory.wstring()+L"\"";
+    PROCESS_INFORMATION process={};STARTUPINFOW startup={};startup.cb=sizeof(startup);
+    require(CreateProcessW(program.c_str(),args.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW|CREATE_UNICODE_ENVIRONMENT,
+        block.data(),directory.c_str(),&startup,&process)!=FALSE,"child environment process failed");
+    FileHandle child(process.hProcess);CloseHandle(process.hThread);
+    require(WaitForSingleObject(child.value,10000)==WAIT_OBJECT_0,"child environment process did not exit");
+    DWORD code=1;require(GetExitCodeProcess(child.value,&code) && code==0,"child did not receive the component directory and Unicode Path");
+    std::cout<<"OK: child DLL search path, Unicode directory, preserved parent environment.\n";
+}
 static int holdTestFile(const wchar_t* file,const wchar_t* ready,const wchar_t* stop){
     FileHandle handle(CreateFileW(file,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,0,nullptr));
     FileHandle signal(OpenEventW(EVENT_MODIFY_STATE,FALSE,ready));
@@ -74,9 +108,9 @@ static void testCompatibility(const fs::path& reference,const fs::path& fixture)
         fs::copy_file(source,system/name);
         fs::permissions(system/name,fs::perms::owner_write,fs::perm_options::add);
     }
-    verifyMoney(exe); // System only.
+    require(verifyMoney(exe)==fs::absolute(system),"System component directory not selected");
     for(const auto name:names)fs::rename(system/name,fixture/name);
-    verifyMoney(exe); // Root only.
+    require(verifyMoney(exe)==fs::absolute(fixture),"root component directory not selected");
     fs::rename(fixture/names[0],system/names[0]);
     mustReject([&]{verifyMoney(exe);},"split component set accepted");
     fs::copy_file(system/names[0],fixture/names[0]);
@@ -101,12 +135,14 @@ static void testCompatibility(const fs::path& reference,const fs::path& fixture)
     mustReject([&]{verifyMoney(exe);},"single-byte change in executable accepted");
 }
 static int runTests(int argc,wchar_t** argv){
+    if(argc==4 && std::wstring(argv[1])==L"/environment")return environmentChild(argv[2],argv[3]);
     if(argc==5 && std::wstring(argv[1])==L"/hold")return holdTestFile(argv[2],argv[3],argv[4]);
     if(argc<2 || argc>5)return 2;
     const auto root=fs::absolute(argv[argc-1]);
     require(!fs::exists(root) || fs::is_empty(root),"test directory must be empty");
     fs::create_directories(root);
     testActiveFile(root,fs::absolute(argv[0]));
+    testEnvironment(root,fs::absolute(argv[0]));
     for(int i=1;i<argc-1;++i){
         testCompatibility(fs::absolute(argv[i]),root/(L"compat-"+std::to_wstring(i)));
         std::cout<<"OK: reference "<<i<<", original layouts, conflicting and missing components, modified executable.\n";

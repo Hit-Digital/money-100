@@ -199,7 +199,7 @@ int WINAPI wWinMain(HINSTANCE module,HINSTANCE,PWSTR,int){
         if(!test){
             HKEY key=nullptr;check(RegCreateKeyExW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MoneyParcelas",0,nullptr,0,KEY_SET_VALUE,nullptr,&key,nullptr)==ERROR_SUCCESS);
             auto put=[&](const wchar_t* name,const std::wstring& value){check(RegSetValueExW(key,name,0,REG_SZ,(const BYTE*)value.c_str(),(DWORD)((value.size()+1)*sizeof(wchar_t)))==ERROR_SUCCESS);};
-            put(L"DisplayName",L"Money 100");put(L"DisplayVersion",L"0.54");put(L"InstallLocation",root.wstring());
+            put(L"DisplayName",L"Money 100");put(L"DisplayVersion",L"0.55");put(L"InstallLocation",root.wstring());
             put(L"DisplayIcon",L"\""+(bin/L"Money 100.exe").wstring()+L"\",0");put(L"UninstallString",L"\""+uninstaller.wstring()+L"\" /uninstall");RegCloseKey(key);
         }
         if(!quiet && DialogBoxParamW(module,MAKEINTRESOURCEW(IDD_SETUP),nullptr,setupDialog,TRUE)==-1)

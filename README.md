@@ -2,7 +2,13 @@
 
 Extensão da Hit Digital para lançar débitos parcelados no Microsoft Money 99 em português, em contas correntes e cartões. O usuário informa o número de parcelas abaixo de **Montante** e confere o número, a data e o valor de cada lançamento antes de gravar.
 
-## Compatibilidade da versão 0.54
+## Compatibilidade da versão 0.55
+
+A versão 0.55 corrige a abertura de instalações que guardam as DLLs do Money 99 somente na subpasta System. Após validar os arquivos, o lançador usa a pasta dos componentes como diretório inicial e a inclui no PATH somente do processo do Money. O PATH permanente do Windows e os arquivos da instalação original não são alterados.
+
+O teste da versão 0.54 tinha componentes também na pasta principal e não cobriu a abertura com DLLs exclusivamente em System. Na 0.55, esse cenário foi reproduzido com o executável e as quatro DLLs recebidos do cliente e uma cópia de uma base de testes local. Foram gravadas três parcelas no cartão e três na conta corrente. A base foi fechada e reaberta para conferir os seis lançamentos. A abertura com componentes somente na raiz também foi verificada.
+
+### Correções anteriores
 
 A versão 0.54 corrige a identificação da base aberta quando o Restart Manager do Windows falha dentro do processo do Money. A extensão consulta os arquivos abertos no próprio processo e compara a identidade do arquivo financeiro. Em sistemas sem essa consulta, mantém a verificação anterior. Uma base diferente ou aberta apenas por outro processo continua sendo recusada.
 
@@ -16,9 +22,9 @@ O suporte às duas cópias anteriores foi mantido. O lançador verifica a identi
 
 Para atualizar, feche o Money, execute o novo instalador e abra o atalho **Money 100**. Quando solicitado, selecione o `MSMONEY.EXE` da sua instalação habitual. Se a cópia do executável for desconhecida, o aviso mostrará o SHA-256 que pode ser enviado ao suporte. A verificação acontece antes de abrir a base financeira.
 
-O instalador distribuído como `Instalar-Money-100-0.54.exe` tem SHA-256 `78b466878103f5557ebeab4be8721224feae366d1e66770e87512c58be159693`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.54.exe -Algorithm SHA256`.
+O instalador distribuído como `Instalar-Money-100-0.55.exe` tem SHA-256 `18fdcf0abe8bec5938522961d3afb00c1679702b60b1784ff9a9005756afad45`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.55.exe -Algorithm SHA256`.
 
-A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.54 não tem assinatura digital.
+A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.55 não tem assinatura digital.
 
 ## Alerta de antivírus na versão 0.51
 
@@ -52,3 +58,5 @@ Execute `.\build.cmd` para compilar e testar o cálculo, as datas, a conferênci
 Para testar a compatibilidade com as três referências locais, defina `MONEY99_TEST_EXE` com o caminho completo de `MSMONEY.EXE` da instalação de teste, `MONEY99_TEST_EXE_MEDIA` com o caminho do executável da mídia extraída e `MONEY99_TEST_EXE_CLIENT` com o caminho da terceira cópia verificada. Cada referência deve estar acompanhada das quatro DLLs. Execute `.\build.cmd`. Os testes usam cópias temporárias para verificar arquivos alterados, ausentes e divergentes nas duas pastas. Os executáveis e DLLs do Money 99 são fornecidos localmente e não fazem parte deste repositório.
 
 A suíte também verifica a identificação direta de um arquivo aberto pelo processo, a rejeição de um arquivo aberto apenas por outro processo e a exclusão do identificador temporário usado para consultar os metadados. Os testes de exibição cobrem datas com zero inicial, anos bissextos e referências que não são datas.
+
+Os testes do lançador também conferem a seleção da pasta de componentes, o diretório inicial do processo filho, a busca das DLLs, os caminhos com acentos e a preservação do PATH do processo pai.
