@@ -95,7 +95,7 @@ static void testCompatibility(const fs::path& reference,const fs::path& fixture)
 }
 static int runTests(int argc,wchar_t** argv){
     if(argc==5 && std::wstring(argv[1])==L"/hold")return holdTestFile(argv[2],argv[3],argv[4]);
-    if(argc<2 || argc>4)return 2;
+    if(argc<2 || argc>5)return 2;
     const auto root=fs::absolute(argv[argc-1]);
     require(!fs::exists(root) || fs::is_empty(root),"test directory must be empty");
     fs::create_directories(root);

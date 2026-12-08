@@ -28,11 +28,12 @@ static std::wstring choose(const wchar_t* title,const wchar_t* filter){
     return GetOpenFileNameW(&dialog)?path:L"";
 }
 static void verifyMoney(const fs::path& exe){
-    // Both references are full-file SHA-256 digests of Money 99 7.00.0723 (Portuguese).
+    // Full-file SHA-256 references for Money 99 7.00.0723 (Portuguese).
     const auto digest=file_hash::sha256(exe);
     if(digest.empty())throw std::runtime_error("Não foi possível ler o programa selecionado. Selecione o MSMONEY.EXE da instalação do Money 99.");
     if(digest!=L"a808c184c9397ba49ef46b19c80fbe8b403a2471619fffe89c1840517c3d5650" &&  // original media
-       digest!=L"f858434b47567be85bf998c7fcdabc35e655516474f4fc74f88c9ff0ffc9455d"){  // tested installation
+       digest!=L"f858434b47567be85bf998c7fcdabc35e655516474f4fc74f88c9ff0ffc9455d" &&  // tested installation
+       digest!=L"0f27dfc861ce3b92bc6084d8a4a1aac87e20011f77885ca1af419b65aa09d477"){  // verified client installation
         std::string hex;
         for(wchar_t ch:digest)hex.push_back(static_cast<char>(ch));
         throw std::runtime_error("Esta cópia do MSMONEY.EXE ainda não foi validada. Nenhum arquivo financeiro foi aberto. Envie ao suporte a identificação SHA-256 abaixo.\n\n"+hex);
