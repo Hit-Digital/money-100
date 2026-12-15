@@ -10,6 +10,7 @@
 #include "active_file.h"
 #include "register_display.h"
 #include "register_layout.h"
+#include "account_view.h"
 #include "setup_resources.h"
 
 static HINSTANCE module;
@@ -284,7 +285,11 @@ static void CALLBACK Tick(HWND,UINT,UINT_PTR,DWORD) {
     const auto branded=Money100Title(title);
     if(title!=branded)SetWindowTextW(mainWindow,branded.c_str());
     if(busy)return;
+    account_view::install();
     register_layout::update(mainWindow);
+    register_layout::Search accountSearch={mainWindow,nullptr};
+    EnumChildWindows(mainWindow,register_layout::findAccount,(LPARAM)&accountSearch);
+    account_view::update(accountSearch.account,AccountName());
     HWND found=nullptr;EnumChildWindows(mainWindow,FindEditor,(LPARAM)&found);
     if(!found)return;
     if(found!=editor)Attach(found);
@@ -313,6 +318,7 @@ extern "C" __declspec(dllexport) LRESULT CALLBACK MoneyHook(int code,WPARAM wp,L
        (!GetModuleHandleW(L"MoneyPOC.exe") && !GetModuleHandleW(L"MSMONEY.EXE")))
         return CallNextHookEx(nullptr,code,wp,lp);
     if(code>=0 && started){
+        account_view::install();
         auto command=(CWPSTRUCT*)lp;
         if(command->hwnd==mainWindow && command->message==WM_DESTROY){
             batchRunning=false;

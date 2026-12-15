@@ -16,6 +16,10 @@ cl %opts% test_display_native.cpp /link /OUT:test_display_native.exe user32.lib 
 if errorlevel 1 exit /b 1
 test_display_native.exe
 if errorlevel 1 exit /b 1
+cl %opts% test_account_view.cpp /link /OUT:test_account_view.exe
+if errorlevel 1 exit /b 1
+test_account_view.exe
+if errorlevel 1 exit /b 1
 cl %opts% test_batch_integration.cpp native_dialogs.res /link /OUT:test_batch_integration.exe user32.lib comctl32.lib gdi32.lib shell32.lib ole32.lib oleaut32.lib advapi32.lib
 if errorlevel 1 exit /b 1
 test_batch_integration.exe

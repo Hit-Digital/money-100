@@ -2,13 +2,22 @@
 
 Extensão da Hit Digital para lançar débitos parcelados no Microsoft Money 99 em português, em contas correntes e cartões. O usuário informa o número de parcelas abaixo de **Montante** e confere o número, a data e o valor de cada lançamento antes de gravar.
 
-## Compatibilidade da versão 0.55
+## Versão 0.56
+
+A versão 0.56 acrescenta os dois ajustes aprovados para as contas e a conciliação bancária.
+
+- Ao abrir uma conta, a movimentação fica em ordem crescente de data, com a primeira linha selecionada e visível. O filtro da conta é preservado. A extensão não volta ao início enquanto o usuário percorre a lista ou preenche um lançamento.
+- Os seis valores monetários da conciliação passam a ocupar uma linha inteira no painel lateral, abaixo dos respectivos rótulos. Isso permite mostrar valores maiores sem os sinais de `#####`. Os valores, a moeda e os cálculos continuam sendo os do Money. O limite nativo de entrada permanece em 14 dígitos no total, incluindo os centavos.
+
+As melhorias usam funções nativas da versão verificada do Money 99. O adaptador da tela de contas verifica também o SHA-256 de `mpacct.dll` antes de instalar a alteração em memória. Os arquivos originais do Money não são modificados no disco.
+
+O [relatório de validação da versão 0.56](VALIDACAO-0.56.md) descreve os testes e a conferência visual ainda pendente antes da entrega ao cliente.
+
+### Correções anteriores
 
 A versão 0.55 corrige a abertura de instalações que guardam as DLLs do Money 99 somente na subpasta System. Após validar os arquivos, o lançador usa a pasta dos componentes como diretório inicial e a inclui no PATH somente do processo do Money. O PATH permanente do Windows e os arquivos da instalação original não são alterados.
 
 O teste da versão 0.54 tinha componentes também na pasta principal e não cobriu a abertura com DLLs exclusivamente em System. Na 0.55, esse cenário foi reproduzido com o executável e as quatro DLLs recebidos do cliente e uma cópia de uma base de testes local. Foram gravadas três parcelas no cartão e três na conta corrente. A base foi fechada e reaberta para conferir os seis lançamentos. A abertura com componentes somente na raiz também foi verificada.
-
-### Correções anteriores
 
 A versão 0.54 corrige a identificação da base aberta quando o Restart Manager do Windows falha dentro do processo do Money. A extensão consulta os arquivos abertos no próprio processo e compara a identidade do arquivo financeiro. Em sistemas sem essa consulta, mantém a verificação anterior. Uma base diferente ou aberta apenas por outro processo continua sendo recusada.
 
@@ -22,9 +31,9 @@ O suporte às duas cópias anteriores foi mantido. O lançador verifica a identi
 
 Para atualizar, feche o Money, execute o novo instalador e abra o atalho **Money 100**. Quando solicitado, selecione o `MSMONEY.EXE` da sua instalação habitual. Se a cópia do executável for desconhecida, o aviso mostrará o SHA-256 que pode ser enviado ao suporte. A verificação acontece antes de abrir a base financeira.
 
-O instalador distribuído como `Instalar-Money-100-0.55.exe` tem SHA-256 `18fdcf0abe8bec5938522961d3afb00c1679702b60b1784ff9a9005756afad45`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.55.exe -Algorithm SHA256`.
+O instalador distribuído como `Instalar-Money-100-0.56.exe` tem SHA-256 `c816d23b1e3f3b424414080e422a327da2d0cc8c7787849820b1f13810afe44f`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.56.exe -Algorithm SHA256`.
 
-A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.55 não tem assinatura digital.
+A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.56 não tem assinatura digital.
 
 ## Alerta de antivírus na versão 0.51
 
@@ -60,3 +69,5 @@ Para testar a compatibilidade com as três referências locais, defina `MONEY99_
 A suíte também verifica a identificação direta de um arquivo aberto pelo processo, a rejeição de um arquivo aberto apenas por outro processo e a exclusão do identificador temporário usado para consultar os metadados. Os testes de exibição cobrem datas com zero inicial, anos bissextos e referências que não são datas.
 
 Os testes do lançador também conferem a seleção da pasta de componentes, o diretório inicial do processo filho, a busca das DLLs, os caminhos com acentos e a preservação do PATH do processo pai.
+
+Os testes da tela de contas verificam a seleção e a rolagem na abertura, a preservação do filtro, a navegação sem saltos, a proteção de rascunhos e a recriação da janela. Os testes da conciliação verificam o espaço dos valores, a estabilidade do layout e a passagem integral dos valores e parâmetros ao formatador nativo.
