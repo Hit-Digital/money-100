@@ -2,16 +2,24 @@
 
 Extensão da Hit Digital para lançar débitos parcelados no Microsoft Money 99 em português, em contas correntes e cartões. O usuário informa o número de parcelas abaixo de **Montante** e confere o número, a data e o valor de cada lançamento antes de gravar.
 
-## Versão 0.56
+## Versão 0.57
+
+A versão 0.57 amplia a barra lateral da conciliação para manter os rótulos e os valores na mesma linha, alinhados em duas colunas. A largura considera a fonte dos campos monetários e reserva espaço para valores elevados e negativos.
+
+As posições verticais das linhas, instruções e botões do Money são preservadas. A grade de transações é deslocada para a direita e mantém sua rolagem horizontal em janelas menores. Ao sair da conciliação, a disposição nativa é restaurada.
+
+A versão 0.56 colocava os valores abaixo dos rótulos. Embora eles ficassem legíveis, esse deslocamento vertical prejudicava o alinhamento de algumas divisórias e instruções. A 0.57 substitui essa apresentação por uma barra mais larga.
+
+## Alterações da versão 0.56
 
 A versão 0.56 acrescenta os dois ajustes aprovados para as contas e a conciliação bancária.
 
 - Ao abrir uma conta, a movimentação fica em ordem crescente de data, com a primeira linha selecionada e visível. O filtro da conta é preservado. A extensão não volta ao início enquanto o usuário percorre a lista ou preenche um lançamento.
-- Os seis valores monetários da conciliação passam a ocupar uma linha inteira no painel lateral, abaixo dos respectivos rótulos. Isso permite mostrar valores maiores sem os sinais de `#####`. Os valores, a moeda e os cálculos continuam sendo os do Money. O limite nativo de entrada permanece em 14 dígitos no total, incluindo os centavos.
+- A apresentação dos valores da conciliação foi ampliada para evitar `#####`. A 0.57 mantém essa melhoria usando a barra lateral mais larga, sem acrescentar linhas. Os valores, a moeda e os cálculos continuam sendo os do Money. O limite nativo de entrada permanece em 14 dígitos no total, incluindo os centavos.
 
 As melhorias usam funções nativas da versão verificada do Money 99. O adaptador da tela de contas verifica também o SHA-256 de `mpacct.dll` antes de instalar a alteração em memória. Os arquivos originais do Money não são modificados no disco.
 
-O [relatório de validação da versão 0.56](VALIDACAO-0.56.md) descreve os testes e a conferência visual ainda pendente antes da entrega ao cliente.
+O [relatório da versão 0.56](VALIDACAO-0.56.md) preserva o histórico dos testes anteriores. O [relatório da versão 0.57](VALIDACAO-0.57.md) registra as verificações de alinhamento, valores, redimensionamento e restauração da grade, além dos limites dos ensaios locais.
 
 ### Correções anteriores
 
@@ -31,9 +39,9 @@ O suporte às duas cópias anteriores foi mantido. O lançador verifica a identi
 
 Para atualizar, feche o Money, execute o novo instalador e abra o atalho **Money 100**. Quando solicitado, selecione o `MSMONEY.EXE` da sua instalação habitual. Se a cópia do executável for desconhecida, o aviso mostrará o SHA-256 que pode ser enviado ao suporte. A verificação acontece antes de abrir a base financeira.
 
-O instalador distribuído como `Instalar-Money-100-0.56.exe` tem SHA-256 `c816d23b1e3f3b424414080e422a327da2d0cc8c7787849820b1f13810afe44f`. Para conferir o arquivo recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.56.exe -Algorithm SHA256`.
+O pacote de cada versão contém o manifesto `SHA256SUMS.txt`. Para conferir o instalador recebido, abra o PowerShell na pasta do download e execute `Get-FileHash .\Instalar-Money-100-0.57.exe -Algorithm SHA256`, comparando o resultado com o manifesto entregue junto do arquivo.
 
-A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.56 não tem assinatura digital.
+A análise da Bitdefender descrita abaixo se refere ao lançador da versão 0.51. O instalador 0.57 não tem assinatura digital.
 
 ## Alerta de antivírus na versão 0.51
 
