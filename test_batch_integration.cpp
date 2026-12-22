@@ -13,6 +13,8 @@
 #include <vector>
 
 static int recoveryAnswer = IDCANCEL;
+static int prepareRecoveryAnswer = IDNO, prepareRecoveryQuestions = 0;
+static void (*duringRecoveryPreparation)() = nullptr;
 static int reviewAnswer = IDOK;
 static int reviews = 0;
 static int separateDialogs = 0, initialInterval = 0;
@@ -52,6 +54,11 @@ static LSTATUS WINAPI readCurrentTestFile(HKEY root, LPCWSTR subKey, LPCWSTR nam
 
 static int WINAPI answerMessage(HWND, LPCWSTR message, LPCWSTR, UINT flags) {
     lastAlert = message;
+    if ((flags & MB_TYPEMASK) == MB_YESNO) {
+        ++prepareRecoveryQuestions;
+        if (duringRecoveryPreparation) duringRecoveryPreparation();
+        return prepareRecoveryAnswer;
+    }
     if ((flags & MB_TYPEMASK) == MB_YESNOCANCEL) {
         ++uncertainQuestions;
         return recoveryAnswer;
@@ -254,6 +261,8 @@ static void prepare(const wchar_t* account, bool card = true) {
     gridValid = true;
     reviewAnswer = IDOK;
     recoveryAnswer = IDCANCEL;
+    prepareRecoveryAnswer = IDNO; prepareRecoveryQuestions = 0;
+    duringRecoveryPreparation = nullptr;
 }
 
 static void insert() {
@@ -654,6 +663,30 @@ static void runScenarios() {
             previews[0][1][0] == L"25/11/2026 2/3", "wrong preview");
     }
 
+    // Crash after the last accepted checkpoint but before finalization: the
+    // pending journal must be completed without posting any row a second time.
+    prepare(L"Todas aceitas, finalização pendente");
+    insert();
+    for(int tick=0;busy && activeBatch.confirmed<3 && tick<100;++tick)BatchTick(nullptr,0,0,0);
+    require(posted.size()==3 && LoadBatch(AccountKey()).phase==L"confirmed" &&
+        LoadBatch(AccountKey()).confirmed==3, "did not reach final checkpoint boundary");
+    KillTimer(mainWindow,0x4D393951);batchRunning=false;busy=false;ReleaseReservation();EndDraft();
+    openBlankDebit();OpenOptions();drainBatch();verifyRows(true);
+
+    // A NEW purchase can inherit the previous installment's technical suffix
+    // through Money's payee autocomplete. Preserve the user's text and create
+    // a fresh identifier; malformed or ambiguous suffixes remain blocked.
+    prepare(L"Autocompletar fornecedor");
+    const std::wstring inherited=L"Nota original [P99:abcdef012345:R:3/3]";
+    SetDlgItemTextW(editor,8,inherited.c_str());
+    insert();drainBatch();verifyRows(true);
+    require(activeBatch.id!=L"abcdef012345" && activeBatch.memo==L"Nota original",
+        "new purchase reused inherited batch identity");
+    prepare(L"Identificador ambíguo");
+    SetDlgItemTextW(editor,8,L"Nota [P99:abcdef012345:R:3/3] [P99:abcdef012345:R:2/3]");
+    insert();require(posted.empty() && !fs::exists(JournalPath(AccountKey())),
+        "ambiguous inherited metadata was silently discarded");
+
     // Trigger a real filesystem failure at the boundary immediately AFTER
     // Money accepts a row. The last durable state must still be uncertain.
     prepare(L"Disco ocupado");
@@ -701,6 +734,31 @@ static void runScenarios() {
     openBlankDebit();
     SaveInstallments();
     require(!busy && posted.empty() && reviews == 1, "opened new batch over interrupted one");
+    require(lastAlert.find(L"Cancelar no formulário")!=std::wstring::npos &&
+        lastAlert.find(L"Número, Favorecido, Categoria, Memo e Montante")!=std::wstring::npos,
+        "pending warning did not explain how to prepare recovery safely");
+    SetDlgItemTextW(editor,2,L"Outro fornecedor");
+    SetDlgItemTextW(editor,8,inherited.c_str());
+    SaveInstallments();
+    require(!busy && posted.empty() && LoadBatch(AccountKey()).phase==L"attempt" &&
+        LoadBatch(AccountKey()).confirmed==0 && Read(GetDlgItem(editor,8))==inherited,
+        "autocomplete normalization bypassed a pending journal or changed the draft");
+    OpenOptions();
+    require(!busy && uncertainQuestions==0 && Read(GetDlgItem(editor,8))==inherited,
+        "recovery overwrote an autocomplete draft");
+    openBlankDebit();
+    SetDlgItemTextW(editor,0,L"25/11/2027");
+    OpenOptions();
+    require(!busy && prepareRecoveryQuestions==1 && uncertainQuestions==0 &&
+        Read(GetDlgItem(editor,0))==L"25/11/2027" && LoadBatch(AccountKey()).phase==L"attempt",
+        "declining Number cleanup changed the new draft or resumed the batch");
+    prepareRecoveryAnswer = IDYES;
+    duringRecoveryPreparation = [](){SetDlgItemTextW(editor,0,L"Número mudou");};
+    OpenOptions();
+    require(!busy && uncertainQuestions==0 && Read(GetDlgItem(editor,0))==L"Número mudou" &&
+        LoadBatch(AccountKey()).phase==L"attempt", "changed draft was cleared after confirmation");
+    duringRecoveryPreparation = nullptr;
+    SetDlgItemTextW(editor,0,L"25/11/2027");
     recoveryAnswer = IDNO;
     OpenOptions();
     drainBatch();

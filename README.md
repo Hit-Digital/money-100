@@ -2,6 +2,20 @@
 
 Extensão da Hit Digital para lançar débitos parcelados no Microsoft Money 99 em português, em contas correntes e cartões. O usuário informa o número de parcelas abaixo de **Montante** e confere o número, a data e o valor de cada lançamento antes de gravar.
 
+## Versão 0.58 — candidata para avaliação interna
+
+A 0.58 trata um problema reproduzido com o autocompletar de fornecedores: o Money pode copiar o Memo da última parcela, incluindo a identificação técnica do lote anterior. Ao confirmar uma **nova compra** sem lote pendente, a extensão preserva o texto do usuário e cria uma identificação nova. Transações existentes, marcadores inválidos ou ambíguos e lotes pendentes continuam protegidos.
+
+Os avisos de recuperação agora mostram o fornecedor e a quantidade confirmada no controle, com os passos para cancelar apenas o rascunho atual, abrir **Novo** e preparar os campos vazios antes de usar **...**. Se o próprio Money preencher apenas o campo Número no novo débito, a extensão pede confirmação antes de limpar somente esse campo. Escolher Não preserva o rascunho; outros campos preenchidos ou uma transação existente continuam impedindo a preparação automática. Nenhum lote é apagado, nenhuma parcela é presumida como ausente e nenhuma recuperação é automática.
+
+As duas mensagens relatadas em 22/12 foram reproduzidas nas versões 0.55 e 0.57 com um lote interrompido e um rascunho preenchido. Isso confirma o funcionamento dessas proteções, mas **não identifica a causa da interrupção original no cliente**. O defeito do autocompletar foi reproduzido separadamente. Os ajustes de ordenação e da barra lateral da conciliação da 0.57 foram preservados.
+
+Consulte [diagnóstico, testes e limites da 0.58](VALIDACAO-0.58.md). Esta candidata não foi enviada ao cliente.
+
+### Diagnóstico de lote somente para suporte
+
+`diagnosticar-lotes.ps1` lê os diários da extensão e produz um resumo JSON com fase, versão, quantidades e hash. Não abre nem altera a base, não modifica diários e não mostra fornecedor, conta, Memo, valores ou datas de parcelas. Esse resumo **não comprova quais parcelas existem na movimentação**. Não apague diários ou refaça uma compra inteira para contornar um lote pendente.
+
 ## Versão 0.57
 
 A versão 0.57 amplia a barra lateral da conciliação para manter os rótulos e os valores na mesma linha, alinhados em duas colunas. A largura considera a fonte dos campos monetários e reserva espaço para valores elevados e negativos.

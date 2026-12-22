@@ -3,6 +3,7 @@
 #include "journal_store.h"
 #include "purchase_review.h"
 #include "reference_number.h"
+#include "purchase_memo.h"
 
 static bool busy=false,internalSave=false,saveQueued=false;
 static std::wstring initialTitle;
@@ -87,6 +88,18 @@ static Batch LoadBatch(const std::wstring& key){
     auto read=[&](const wchar_t* name){return installments::journalValue(path,name);};
     return installments::readBatch(read,basePath,Account(),key);
 }
+static std::wstring PendingDraftInstructions(const Batch& b){
+    return L"Existe um lote interrompido nesta conta.\n\nFavorecido: "+b.payee+
+        L"\nParcelas confirmadas pelo controle: "+std::to_wstring(b.confirmed)+L" de "+std::to_wstring(b.rows.size())+
+        (b.phase==L"attempt"?L"\nA próxima parcela exige conferência na movimentação.":L"")+
+        L"\n\nPara conferir e retomar com segurança:\n"
+        L"1. Feche este aviso e clique em Cancelar no formulário do lançamento atual.\n"
+        L"2. Na aba de débito, clique em Novo.\n"
+        L"3. Deixe Número, Favorecido, Categoria, Memo e Montante vazios. A Data pode permanecer.\n"
+        L"4. Clique em ... ao lado de Parcelas e confira o lote antes de retomar.\n\n"
+        L"Se apenas Número estiver preenchido, o botão ... pedirá confirmação antes de limpar esse campo.\n\n"
+        L"Não lance a compra inteira novamente e não apague o registro do lote. Nenhum lançamento foi alterado por este aviso.";
+}
 static BOOL CALLBACK FindNew(HWND w,LPARAM p){wchar_t cls[100];GetClassNameW(w,cls,100);if(wcscmp(cls,L"ClassMoneyPushbutton")==0 && IsWindowVisible(w) && IsWindowEnabled(w) && (Read(w)==L"N&ovo" || Read(w)==L"Novo")){*(HWND*)p=w;return FALSE;}return TRUE;}
 static bool NewDebit(){
     if(!draftForm || GetParent(editor)!=draftForm || GetPropW(draftForm,draftMark)!=&draftForm ||
@@ -94,11 +107,14 @@ static bool NewDebit(){
     for(int id:{2,4,8,10,27})if(!OnScreen(GetDlgItem(editor,id)))return false;
     return AccountName()==draftAccount;
 }
-static bool BlankRecoveryDraft(){
+static bool RecoveryDraftFieldsEmpty(){
     if(!NewDebit())return false;
-    for(int id:{0,2,8,10})if(!Read(GetDlgItem(editor,id)).empty())return false;
+    for(int id:{2,8,10})if(!Read(GetDlgItem(editor,id)).empty())return false;
     auto value=Read(GetDlgItem(editor,4));
     return value.empty() || value==L"0" || value==L"0,0" || value==L"0,00";
+}
+static bool BlankRecoveryDraft(){
+    return RecoveryDraftFieldsEmpty() && Read(GetDlgItem(editor,0)).empty();
 }
 static void NewEditor(){
     if(!OnScreen(editor)){
@@ -257,10 +273,14 @@ static void SaveInstallments(){
         auto account=Account();
         installments::JournalReservation reservation(folder,basePath,account);
         const auto journals=installments::findAccountJournals(folder,basePath,account);
-        if(!journals.pendingKey.empty())throw std::runtime_error("Existe um lote interrompido nesta conta. Use o botão ... ao lado de Parcelas para conferir e recuperar, sem reenviar o lote inteiro.");
+        if(!journals.pendingKey.empty()){
+            auto b=LoadBatch(journals.pendingKey);
+            MessageBoxW(mainWindow,PendingDraftInstructions(b).c_str(),L"Parcelamento interrompido",MB_ICONWARNING);
+            return;
+        }
         int count=0;long long total=0;
         if(!installments::count(Read(number),count)||count<2||!installments::money(Read(amount),total)||total<count)throw std::runtime_error("Informe de 2 a 600 parcelas e um montante de pelo menos um centavo por parcela.");
-        Batch b;b.key=journals.stableKey;b.account=account;b.payee=Read(GetDlgItem(editor,2));b.category=Read(GetDlgItem(editor,10));b.memo=Read(GetDlgItem(editor,8));b.numberPrefix=Read(GetDlgItem(editor,0));
+        Batch b;b.key=journals.stableKey;b.account=account;b.payee=Read(GetDlgItem(editor,2));b.category=Read(GetDlgItem(editor,10));b.memo=installments::newPurchaseMemo(Read(GetDlgItem(editor,8)));b.numberPrefix=Read(GetDlgItem(editor,0));
         b.fileIdentity=installments::journalFileObject(basePath);
         if(!register_display::ready)throw std::runtime_error("A exibição das parcelas ainda não está ativa nesta versão de teste. Nenhuma parcela foi enviada.");
         if(b.memo.find(L"[P99:")!=std::wstring::npos)throw std::runtime_error("Este Memo já contém uma identificação de parcela. Confira o lançamento antes de criar outro lote.");
@@ -293,8 +313,22 @@ static void OpenOptions(){
         const auto journals=installments::findAccountJournals(folder,basePath,account);
         if(!journals.pendingKey.empty()){
             auto b=LoadBatch(journals.pendingKey);
-                if(!BlankRecoveryDraft())
-                    throw std::runtime_error("Abra um NOVO débito em branco para retomar o lote. Conclua ou cancele o lançamento atual primeiro.");
+                if(RecoveryDraftFieldsEmpty() && !Read(GetDlgItem(editor,0)).empty()){
+                    const HWND recoveryEditor=editor;
+                    const auto reference=Read(GetDlgItem(editor,0));
+                    auto message=L"O novo débito está vazio, mas o campo Número contém: "+reference+
+                        L"\n\nA recuperação usa os números já conferidos do lote pendente. Deseja limpar somente o Número deste novo rascunho e continuar?\n\n"
+                        L"Nenhuma transação já gravada será alterada. Se escolher Não, o rascunho será preservado.";
+                    if(MessageBoxW(mainWindow,message.c_str(),L"Preparar recuperação",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES)return;
+                    if(editor!=recoveryEditor || !CurrentDatabaseMatches() || Account()!=b.account ||
+                       !RecoveryDraftFieldsEmpty() || Read(GetDlgItem(editor,0))!=reference)
+                        throw std::runtime_error("O novo rascunho, a conta ou a base mudou. Nenhum campo foi limpo e o lote continua pendente.");
+                    Field(0,L"");
+                }
+                if(!BlankRecoveryDraft()){
+                    MessageBoxW(mainWindow,PendingDraftInstructions(b).c_str(),L"Opções de parcelamento",MB_ICONWARNING);
+                    return;
+                }
                 inputActive=false;
                 if(b.phase==L"attempt"){
                     const auto& row=b.rows[b.confirmed];

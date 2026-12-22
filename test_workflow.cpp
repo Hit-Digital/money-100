@@ -3,6 +3,7 @@
 #include <windows.h>
 #include "batch_model.h"
 #include "journal_store.h"
+#include "purchase_memo.h"
 #include <cassert>
 #include <algorithm>
 #include <fstream>
@@ -129,6 +130,14 @@ static void checkFileObjectAliases(){
     assert(fs::remove(original) && fs::remove(alias) && fs::remove(copy) && fs::remove(journal) && fs::remove(dir));
 }
 int wmain(int argc,wchar_t** argv){
+    assert(newPurchaseMemo(L"Pedido João 42")==L"Pedido João 42");
+    assert(newPurchaseMemo(L"Pedido João 42 [P99:012345abcdef:R:3/3]")==L"Pedido João 42");
+    assert(newPurchaseMemo(L"[P99:012345abcdef:1/12]").empty());
+    assert(newPurchaseMemo(L"Nota  [P99:012345abcdef:R:1/600]  ")==L"Nota ");
+    for(const auto& invalid:{L"[P99:bad:R:1/3]",L"[P99:012345abcdef:R:0/3]",
+        L"[P99:012345abcdef:R:4/3]",L"[P99:012345abcdef:R:1/3] texto",
+        L"[P99:012345abcdef:R:1/3] [P99:012345abcdef:R:2/3]"})
+        assert(newPurchaseMemo(invalid)==invalid);
     if(argc==4 && std::wstring(argv[1])==L"--alias-probe"){
         const auto left=journalFileObject(argv[2]),right=journalFileObject(argv[3]);
         assert(journalBaseIdentity(argv[2])!=journalBaseIdentity(argv[3]));
